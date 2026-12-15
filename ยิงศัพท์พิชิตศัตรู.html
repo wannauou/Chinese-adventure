@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ยิงศัพท์พิชิตศัตรู</title>
+<meta name="claude:search" content="เกมตอบคำถามแนวยิงปืนสำหรับนักเรียน แตะศัตรูเพื่อยิงแล้วตอบคำศัพท์ภาษาอังกฤษให้ถูก มี 3 ด่านจากง่ายไปยาก สุ่มโจทย์ทุกรอบ และมีหน้าสรุปผล มีลักษณะคล้ายเกมอาร์เคด">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fdf1dc;--card:#fff;--ink:#14213d;--pri:#ff7a00;--ok:#1f9d55;--bad:#d62839;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14213d;--card:#1f3157;--ink:#fff5e0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai",system-ui,sans-serif;text-align:center}
+.s{display:none;padding:18px;max-width:560px;margin:0 auto}.s.on{display:block}
+h1{font-size:2rem;color:var(--pri);margin:.4em 0}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0;text-align:left;line-height:1.7}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:14px 22px;background:var(--pri);color:#fff;font-size:1.1rem;margin:6px;cursor:pointer}
+button.alt{background:#3a86ff}
+#hud{display:flex;justify-content:space-between;font-weight:700;padding:4px 2px}
+#arena{position:relative;height:60vh;min-height:360px;background:linear-gradient(#264653,#2a9d8f);border-radius:16px;overflow:hidden;touch-action:manipulation}
+.en{position:absolute;font-size:3rem;cursor:crosshair;user-select:none;line-height:1}
+.hit{animation:pop .4s forwards}
+@keyframes pop{to{transform:scale(2);opacity:0}}
+#modal{position:absolute;inset:0;background:rgba(0,0,0,.75);display:none;flex-direction:column;justify-content:center;padding:14px;color:#fff}
+#q{font-size:2rem;font-weight:800;margin-bottom:12px}
+.opt{display:block;width:100%;background:#fff;color:#14213d;margin:6px 0}
+.opt.ok{background:var(--ok);color:#fff}.opt.no{background:var(--bad);color:#fff}
+#fb{min-height:1.6em;font-weight:700}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #8884}
+</style>
+</head>
+<body>
+<div id="home" class="s on">
+ <h1>🎯 ยิงศัพท์พิชิตศัตรู</h1>
+ <div class="card"><b>วิธีเล่น</b><br>แตะศัตรูเพื่อเล็งและยิง แล้วตอบคำถามให้ถูกต้องเพื่อกำจัดมัน<br>โจทย์สุ่มผสมกัน 3 วิชา: 🇬🇧 อังกฤษ 🔬 วิทยาศาสตร์ 🇨🇳 ภาษาจีน</div>
+ <div class="card"><b>การเก็บคะแนน</b><br>ตอบถูก +10 คะแนน ตอบผิดโดนลบพลังชีวิต 1 ดวง ตอบถูกติดกัน 3 ข้อได้พลังชีวิตคืน 1 ดวง</div>
+ <div class="card"><b>เงื่อนไขจบเกม</b><br>ชนะเมื่อกำจัดศัตรูครบทั้ง 3 ด่าน แพ้เมื่อพลังชีวิตหมด ศัตรูที่หลุดลงมาถึงพื้นจะทำให้เสียพลังชีวิตด้วย</div>
+ <button onclick="start()">▶ เริ่มเล่น</button>
+ <button class="alt" id="snd" onclick="toggleSnd()">🔊 เสียง: เปิด</button>
+</div>
+
+<div id="game" class="s">
+ <div id="hud"><span id="hl">ด่าน 1</span><span id="hh">❤️❤️❤️</span><span id="hs">0 คะแนน</span></div>
+ <div id="arena">
+  <div id="modal"><div id="q"></div><div id="opts"></div><div id="fb"></div></div>
+ </div>
+ <p id="msg">แตะศัตรูเพื่อยิง!</p>
+</div>
+
+<div id="end" class="s">
+ <h1 id="et"></h1>
+ <div class="card" id="sum"></div>
+ <div class="card"><b>ผลรายด่าน</b><table id="lvt"></table></div>
+ <div class="card"><b>คำที่ควรทบทวน</b><div id="wr"></div></div>
+ <button onclick="start()">🔁 เล่นอีกครั้ง</button>
+ <button class="alt" onclick="show('home')">🏠 กลับหน้าแรก</button>
+</div>
+
+<script>
+var OLDBANK=[
+ {n:"ง่าย",sp:.6,gap:1800,e:"👾",w:[["dog","สุนัข"],["cat","แมว"],["book","หนังสือ"],["water","น้ำ"],["apple","แอปเปิล"],["house","บ้าน"],["red","สีแดง"],["school","โรงเรียน"]]},
+ {n:"ปานกลาง",sp:.9,gap:1400,e:"👹",w:[["beautiful","สวยงาม"],["library","ห้องสมุด"],["journey","การเดินทาง"],["borrow","ยืม"],["weather","สภาพอากาศ"],["kitchen","ห้องครัว"],["dangerous","อันตราย"],["healthy","มีสุขภาพดี"]]},
+ {n:"ยาก",sp:1.3,gap:1100,e:"🐲",w:[["achieve","บรรลุผลสำเร็จ"],["environment","สิ่งแวดล้อม"],["efficient","มีประสิทธิภาพ"],["opinion","ความคิดเห็น"],["ancient","โบราณ"],["essential","จำเป็น"],["mixture","ส่วนผสม"],["behavior","พฤติกรรม"]]}
+];
+var E="🇬🇧 “",EM="” แปลว่า?",Z="🇨🇳 “",V="🔬 ";
+function en(a,b){return [E+a+EM,b,"e"]}
+function zh(a,p,b){return [Z+a+"” ("+p+") แปลว่า?",b,"z"]}
+function sc(a,b){return [V+a,b,"s"]}
+var W=[[
+en("dog","สุนัข"),en("cat","แมว"),en("book","หนังสือ"),en("apple","แอปเปิล"),
+sc("ดาวเคราะห์ดวงใดอยู่ใกล้ดวงอาทิตย์ที่สุด?","ดาวพุธ"),sc("โลกโคจรรอบอะไร?","ดวงอาทิตย์"),sc("สัตว์ที่กินพืชเป็นอาหารเรียกว่า?","สัตว์กินพืช"),sc("ดวงจันทร์โคจรรอบอะไร?","โลก"),
+zh("你好","nǐ hǎo","สวัสดี"),zh("谢谢","xièxie","ขอบคุณ"),zh("水","shuǐ","น้ำ"),zh("猫","māo","แมว")
+],[
+en("library","ห้องสมุด"),en("journey","การเดินทาง"),en("borrow","ยืม"),en("weather","สภาพอากาศ"),
+sc("แก๊สที่มนุษย์หายใจเข้าไปใช้ในร่างกายคือ?","ออกซิเจน"),sc("แก๊สที่พืชใช้สังเคราะห์ด้วยแสงคือ?","คาร์บอนไดออกไซด์"),sc("อวัยวะที่สูบฉีดเลือดคือ?","หัวใจ"),sc("ของแข็งเปลี่ยนเป็นของเหลวเรียกว่า?","การหลอมเหลว"),
+zh("学校","xuéxiào","โรงเรียน"),zh("朋友","péngyou","เพื่อน"),zh("吃饭","chīfàn","กินข้าว"),zh("老师","lǎoshī","ครู")
+],[
+en("environment","สิ่งแวดล้อม"),en("efficient","มีประสิทธิภาพ"),en("essential","จำเป็น"),en("behavior","พฤติกรรม"),
+sc("สูตรเคมีของน้ำคือ?","H₂O"),sc("หน่วยวัดแรงในระบบ SI คือ?","นิวตัน"),sc("ออร์แกเนลล์ที่สร้างพลังงานในเซลล์คือ?","ไมโทคอนเดรีย"),sc("ธาตุที่มีสัญลักษณ์ Fe คือ?","เหล็ก"),
+zh("图书馆","túshūguǎn","ห้องสมุด"),zh("环境","huánjìng","สิ่งแวดล้อม"),zh("努力","nǔlì","ขยันพยายาม"),zh("健康","jiànkāng","สุขภาพ")
+]];
+var BANK=OLDBANK;BANK.forEach(function(b,i){b.w=W[i]});
+var TOTAL=5,S,sndOn=true,ac;
+function $(i){return document.getElementById(i)}
+function show(i){document.querySelectorAll(".s").forEach(function(x){x.classList.remove("on")});$(i).classList.add("on")}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function beep(f,d){if(!sndOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function toggleSnd(){sndOn=!sndOn;$("snd").textContent="🔊 เสียง: "+(sndOn?"เปิด":"ปิด")}
+function start(){S={lv:0,lives:3,score:0,combo:0,st:[{c:0,w:0},{c:0,w:0},{c:0,w:0}],wrong:{}};show("game");startLevel()}
+function hud(){$("hl").textContent="ด่าน "+(S.lv+1)+" ("+BANK[S.lv].n+")";$("hh").textContent="❤️".repeat(S.lives)+"🖤".repeat(3-S.lives);$("hs").textContent=S.score+" คะแนน"}
+function startLevel(){
+ S.queue=shuf(BANK[S.lv].w);S.spawned=0;S.en=[];S.paused=false;S.last=0;S.lt=performance.now();S.over=false;
+ document.querySelectorAll(".en").forEach(function(x){x.remove()});
+ hud();$("msg").textContent="ด่าน "+(S.lv+1)+": กำจัดศัตรูให้ครบ "+TOTAL+" ตัว";
+ requestAnimationFrame(loop)}
+function spawn(){
+ var a=$("arena"),el=document.createElement("div");el.className="en";el.textContent=BANK[S.lv].e;
+ var x=Math.random()*(a.clientWidth-60);el.style.left=x+"px";el.style.top="-50px";a.appendChild(el);
+ var o={el:el,y:-50,item:S.queue[S.spawned]};S.spawned++;
+ el.onclick=function(){if(!S.paused&&!S.over)ask(o)};S.en.push(o)}
+function loop(t){
+ if(S.over)return;
+ var dt=t-S.lt;S.lt=t;
+ if(!S.paused){
+  S.last+=dt;
+  if(S.spawned<TOTAL&&S.last>BANK[S.lv].gap){S.last=0;spawn()}
+  var H=$("arena").clientHeight;
+  S.en.slice().forEach(function(o){
+   o.y+=BANK[S.lv].sp*dt/16;o.el.style.top=o.y+"px";
+   if(o.y>H-50){o.el.remove();S.en.splice(S.en.indexOf(o),1);S.lives--;S.combo=0;beep(150,.3);hud();$("msg").textContent="ศัตรูหลุดมา! เสียพลังชีวิต";if(S.lives<=0)return finish(false)}
+  });
+  if(!S.over&&S.spawned>=TOTAL&&S.en.length==0)return levelDone()}
+ requestAnimationFrame(loop)}
+function ask(o){
+ S.paused=true;beep(520,.1);
+ var it=o.item,pool=shuf(BANK[S.lv].w.filter(function(w){return w[1]!=it[1]&&w[2]==it[2]})).slice(0,3).map(function(w){return w[1]});
+ var opts=shuf(pool.concat([it[1]]));
+ $("q").textContent=it[0];$("fb").textContent="";
+ $("opts").innerHTML="";
+ opts.forEach(function(t){var b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=function(){answer(o,b,t==it[1],it)};$("opts").appendChild(b)});
+ $("modal").style.display="flex"}
+function answer(o,b,ok,it){
+ document.querySelectorAll(".opt").forEach(function(x){x.onclick=null;if(x.textContent==it[1])x.classList.add("ok")});
+ var st=S.st[S.lv];
+ if(ok){S.score+=10;S.combo++;st.c++;beep(880,.2);$("fb").textContent="✅ ถูกต้อง! คำตอบคือ "+it[1];
+  if(S.combo>=3&&S.lives<3){S.lives++;S.combo=0;$("fb").textContent+=" (ได้พลังชีวิตคืน ❤️)"}}
+ else{b.classList.add("no");S.lives--;S.combo=0;st.w++;S.wrong[it[0]]=it[1];beep(160,.4);$("fb").textContent="❌ ผิด เฉลย: "+it[1]}
+ hud();
+ setTimeout(function(){
+  $("modal").style.display="none";
+  if(ok){o.el.classList.add("hit");setTimeout(function(){o.el.remove()},400);S.en.splice(S.en.indexOf(o),1)}
+  if(S.lives<=0)return finish(false);
+  S.paused=false;S.lt=performance.now()},1300)}
+function levelDone(){
+ S.over=true;
+ if(S.lv>=2)return finish(true);
+ $("msg").textContent="🎉 ผ่านด่านแล้ว!";
+ setTimeout(function(){S.lv++;startLevel()},1200)}
+function finish(win){
+ S.over=true;$("modal").style.display="none";
+ var c=S.st.reduce(function(a,x){return a+x.c},0),w=S.st.reduce(function(a,x){return a+x.w},0),n=c+w;
+ $("et").textContent=win?"🏆 ชนะแล้ว!":"💀 จบเกม";
+ $("sum").innerHTML="คะแนนรวม: <b>"+S.score+"</b><br>ตอบถูก "+c+" ข้อ / ผิด "+w+" ข้อ<br>ความแม่นยำ: <b>"+(n?Math.round(c*100/n):0)+"%</b>";
+ $("lvt").innerHTML="<tr><th>ด่าน</th><th>ถูก</th><th>ผิด</th></tr>"+S.st.map(function(x,i){return"<tr><td>"+(i+1)+" "+BANK[i].n+"</td><td>"+x.c+"</td><td>"+x.w+"</td></tr>"}).join("");
+ var k=Object.keys(S.wrong);
+ $("wr").innerHTML=k.length?k.map(function(x){return x+" → "+S.wrong[x]}).join("<br>"):"ไม่มี เก่งมาก! 🎉";
+ show("end")}
+</script>
+</body>
+</html>
